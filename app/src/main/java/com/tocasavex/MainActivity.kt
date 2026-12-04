@@ -105,7 +105,7 @@ private fun TocaSaveXApp() {
             valid = runCatching { parseJson(json) }.isSuccess
             status = if (valid == true) "Το αρχείο εισήχθη και το JSON είναι έγκυρο." else "Το αρχείο εισήχθη, αλλά το JSON χρειάζεται έλεγχο."
             selectedTab = 0
-        }.onFailure { status = "Σφάλμα εισαγωγής: \${it.message ?: "Άγνωστο σφάλμα"}" }
+        }.onFailure { status = "Σφάλμα εισαγωγής: ${it.message ?: "Άγνωστο σφάλμα"}" }
     }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -113,7 +113,7 @@ private fun TocaSaveXApp() {
             parseJson(json)
             context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) } ?: error("Δεν ήταν δυνατή η αποθήκευση.")
             status = "Το JSON εξήχθη επιτυχώς."
-        }.onFailure { status = "Σφάλμα εξαγωγής: \${it.message ?: "Άγνωστο σφάλμα"}" }
+        }.onFailure { status = "Σφάλμα εξαγωγής: ${it.message ?: "Άγνωστο σφάλμα"}" }
     }
 
     LaunchedEffect(Unit) { refreshBackups() }
@@ -134,12 +134,12 @@ private fun TocaSaveXApp() {
                     when (selectedTab) {
                         0 -> HomeScreen(fileName, status, valid, { importLauncher.launch(arrayOf("*/*")) }, { selectedTab = 1 }, { selectedTab = 2 }, { selectedTab = 3 })
                         1 -> EasyScreen(fileName, json, valid, status,
-                            { runCatching { json = prettyJson(json); valid = true; status = "Το JSON μορφοποιήθηκε." }.onFailure { valid = false; status = "Μη έγκυρο JSON: \${it.message}" } },
+                            { runCatching { json = prettyJson(json); valid = true; status = "Το JSON μορφοποιήθηκε." }.onFailure { valid = false; status = "Μη έγκυρο JSON: ${it.message}" } },
                             { importLauncher.launch(arrayOf("*/*")) },
                             { if (json.isNotBlank()) exportLauncher.launch(fileName?.substringBeforeLast('.')?.plus("_edited.json") ?: "save_edited.json") })
                         2 -> ExpertScreen(fileName, json, status, valid,
                             { json = it; valid = null; status = "Υπάρχουν μη αποθηκευμένες αλλαγές." },
-                            { runCatching { parseJson(json) }.onSuccess { valid = true; status = "Το JSON είναι έγκυρο." }.onFailure { valid = false; status = "Σφάλμα JSON: \${it.message}" } },
+                            { runCatching { parseJson(json) }.onSuccess { valid = true; status = "Το JSON είναι έγκυρο." }.onFailure { valid = false; status = "Σφάλμα JSON: ${it.message}" } },
                             { if (json.isNotBlank()) exportLauncher.launch(fileName?.substringBeforeLast('.')?.plus("_edited.json") ?: "save_edited.json") },
                             { importLauncher.launch(arrayOf("*/*")) })
                         else -> BackupScreen(backups, json.isNotBlank(),
@@ -151,7 +151,7 @@ private fun TocaSaveXApp() {
                                     File(dir, "backup_$stamp.json").writeText(json, Charsets.UTF_8)
                                     refreshBackups()
                                     status = "Το αντίγραφο ασφαλείας δημιουργήθηκε."
-                                }.onFailure { status = "Δεν δημιουργήθηκε backup: \${it.message}" }
+                                }.onFailure { status = "Δεν δημιουργήθηκε backup: ${it.message}" }
                             },
                             { backup ->
                                 runCatching {
@@ -159,11 +159,11 @@ private fun TocaSaveXApp() {
                                     fileName = backup.name; valid = true
                                     status = "Το backup φορτώθηκε στον editor. Κάνε εξαγωγή για αποθήκευση."
                                     selectedTab = 2
-                                }.onFailure { status = "Αποτυχία επαναφοράς: \${it.message}" }
+                                }.onFailure { status = "Αποτυχία επαναφοράς: ${it.message}" }
                             },
                             { backup ->
                                 runCatching { json = backup.readText(Charsets.UTF_8); parseJson(json); exportLauncher.launch(backup.name) }
-                                    .onFailure { status = "Αποτυχία εξαγωγής: \${it.message}" }
+                                    .onFailure { status = "Αποτυχία εξαγωγής: ${it.message}" }
                             })
                     }
                 }
@@ -273,12 +273,12 @@ private fun BackupScreen(backups: List<File>, hasFile: Boolean, onCreate: () -> 
         Text(if (hasFile) "Αποθήκευσε αντίγραφο του τρέχοντος JSON." else "Πρώτα εισήγαγε ένα αρχείο JSON.", color = Muted, fontSize = 12.sp)
         Button(onClick = onCreate, enabled = hasFile, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) { Icon(Icons.Rounded.Backup, null); Spacer(Modifier.width(7.dp)); Text("Δημιουργία αντιγράφου") }
     }
-    Text("ΑΠΟΘΗΚΕΥΜΕΝΑ BACKUPS (\${backups.size})", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    Text("ΑΠΟΘΗΚΕΥΜΕΝΑ BACKUPS (${backups.size})", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     if (backups.isEmpty()) GlassPanel(Modifier.fillMaxWidth()) { Text("Δεν υπάρχουν backups ακόμη.", color = Muted, fontSize = 13.sp) }
     backups.forEach { backup ->
         GlassPanel(Modifier.fillMaxWidth()) {
             Text(backup.name, color = Ice, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text("\${backup.length() / 1024} KB · \${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(backup.lastModified()))}", color = Muted, fontSize = 11.sp)
+            Text("${backup.length() / 1024} KB · ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(backup.lastModified()))}", color = Muted, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { onRestore(backup) }, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) { Text("Επαναφορά") }
                 OutlinedButton(onClick = { onExport(backup) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Cyan)) { Text("Εξαγωγή") }
